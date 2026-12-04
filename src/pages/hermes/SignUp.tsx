@@ -13,6 +13,7 @@ import { getMessage } from '@/utils/helper';
 import { HERMES_HOME } from '@/components/hermes/site';
 import { getAttribution } from '@/lib/attribution';
 import { pixelCompleteRegistration } from '@/lib/metaPixel';
+import { gaSignUp } from '@/lib/analytics';
 
 const schema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -59,6 +60,7 @@ export default function SignUp() {
     onSuccess: () => {
       // The account exists now (email verification comes after).
       pixelCompleteRegistration();
+      gaSignUp('email');
       setSentTo(form.email.trim());
     },
     onError: err => toast.error(getMessage(err) || 'Could not create your account.'),
