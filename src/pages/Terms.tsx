@@ -644,8 +644,8 @@ const Terms = () => {
                       We encourage you to contact CardCade support to resolve any concerns or
                       disputes you have with our service. Most user concerns can be resolved
                       informally by contacting our customer service team at{' '}
-                      <a href="mailto:contact@cardcade.fun" className="underline">
-                        contact@cardcade.fun
+                      <a href="mailto:nick@collectiqapp.xyz" className="underline">
+                        nick@collectiqapp.xyz
                       </a>{' '}
                       and providing details of your issue. We will attempt in good faith to resolve
                       the dispute amicably within a reasonable time.
@@ -736,8 +736,8 @@ const Terms = () => {
                       written notice of your decision to opt out to the following address: CardCade
                       Inc., [Arbitration Opt-Out], [address]. The opt-out notice must be postmarked
                       (or emailed to{' '}
-                      <a href="mailto:legal@streambet.tv" className="underline">
-                        legal@streambet.tv
+                      <a href="mailto:nick@collectiqapp.xyz" className="underline">
+                        nick@collectiqapp.xyz
                       </a>
                       ) within 30 days of the date you first register your account or otherwise
                       become subject to these Terms. Your notice must include your name, address,
@@ -870,8 +870,8 @@ const Terms = () => {
                       <li>[Address]</li>
                       <li>
                         Email:{' '}
-                        <a href="mailto:contact@cardcade.fun" className="underline">
-                          contact@cardcade.fun
+                        <a href="mailto:nick@collectiqapp.xyz" className="underline">
+                          nick@collectiqapp.xyz
                         </a>
                       </li>
                     </ul>

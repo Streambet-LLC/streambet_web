@@ -182,8 +182,8 @@ const Privacy = () => {
                     </ul>
                     <p className="text-muted-foreground mt-2">
                       Submit such requests by emailing{' '}
-                      <a href="mailto:contact@cardcade.fun" className="underline">
-                        contact@cardcade.fun
+                      <a href="mailto:nick@collectiqapp.xyz" className="underline">
+                        nick@collectiqapp.xyz
                       </a>
                       .
                     </p>
@@ -230,8 +230,8 @@ const Privacy = () => {
                       <li>View and edit your profile data</li>
                       <li>
                         Request account deletion or data export via{' '}
-                        <a href="mailto:contact@cardcade.fun" className="underline">
-                          contact@cardcade.fun
+                        <a href="mailto:nick@collectiqapp.xyz" className="underline">
+                          nick@collectiqapp.xyz
                         </a>
                       </li>
                       <li>Opt out of marketing communications via email unsubscribe links</li>
@@ -262,8 +262,8 @@ const Privacy = () => {
                     </p>
                     <ul className="list-disc pl-6 space-y-2">
                       <li>
-                        <a href="mailto:contact@cardcade.fun" className="underline">
-                          contact@cardcade.fun
+                        <a href="mailto:nick@collectiqapp.xyz" className="underline">
+                          nick@collectiqapp.xyz
                         </a>
                       </li>
                       <li>CardCade Inc.</li>
