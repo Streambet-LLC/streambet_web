@@ -58,10 +58,10 @@ export const Footer = () => {
           <div className="space-y-4">
             <h3 className="text-lg font-bold">Contact</h3>
             <a
-              href="mailto:contact@cardcade.fun"
+              href="mailto:nick@collectiqapp.xyz"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              contact@cardcade.fun
+              nick@collectiqapp.xyz
             </a>
           </div>
 
