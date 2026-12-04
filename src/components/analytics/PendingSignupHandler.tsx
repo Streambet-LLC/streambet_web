@@ -4,11 +4,12 @@ import { useAuthContext } from '@/contexts/AuthContext';
 import { api } from '@/integrations/api/client';
 import { getAttribution, takePendingSignup } from '@/lib/attribution';
 import { pixelCompleteRegistration } from '@/lib/metaPixel';
+import { gaSignUp } from '@/lib/analytics';
 
 /**
  * Finishes a Google sign-up that created the account: GoogleCallback marks
  * it and reloads, and once the session is back this fires the Meta
- * CompleteRegistration event and saves the first-touch ad attribution on the
+ * CompleteRegistration and GA sign_up events and saves the first-touch ad attribution on the
  * account (email sign-ups send it with the register call instead).
  * Mounted once, app-wide. No UI.
  *
@@ -23,6 +24,7 @@ export default function PendingSignupHandler(): null {
     if (pathname.startsWith('/auth/google-callback')) return;
     if (!session?.user?.id || !takePendingSignup()) return;
     pixelCompleteRegistration();
+    gaSignUp('google');
     const attribution = getAttribution();
     if (attribution) {
       // Best effort: a failure only loses the tag, never the account.

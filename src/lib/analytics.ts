@@ -1,5 +1,11 @@
 import { isProductionHost } from './hosts';
 
+declare global {
+  interface Window {
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
 export function initGoogleAnalytics(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return;
@@ -33,6 +39,37 @@ export function initGoogleAnalytics(): void {
     gtag('config', '${gaId}');
   `;
   document.head.appendChild(initScript);
+}
+
+/*
+ * GA4 funnel events: signup → watch → bid, sent from the same places as the
+ * Meta Pixel events (metaPixel.ts). GA only loads on production hosts, so on
+ * staging/local `window.gtag` is missing and these do nothing. They never
+ * throw: analytics must not break the UI. To count them as conversions, mark
+ * sign_up / watch_lot / place_bid as key events in GA Admin.
+ */
+function gaEvent(name: string, params: Record<string, unknown>): void {
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
+  try {
+    window.gtag('event', name, params);
+  } catch {
+    /* no-op */
+  }
+}
+
+/** Account created. GA4's recommended `sign_up` event. */
+export function gaSignUp(method: 'email' | 'google'): void {
+  gaEvent('sign_up', { method });
+}
+
+/** Lot added to the watchlist. */
+export function gaWatch(lotId: string): void {
+  gaEvent('watch_lot', { lot_id: lotId });
+}
+
+/** Bid placed; `value` is the max bid the bidder submitted. */
+export function gaBid(lotId: string, value: number): void {
+  gaEvent('place_bid', { lot_id: lotId, value, currency: 'USD' });
 }
 
 export function initHotjar(): void {
