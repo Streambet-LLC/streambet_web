@@ -1,4 +1,5 @@
 import { isProductionHost } from './hosts';
+import { onTokenPage } from './metaPixel';
 
 declare global {
   interface Window {
@@ -15,7 +16,15 @@ export function initGoogleAnalytics(): void {
     return;
   }
 
-  // Prevent duplicate injection
+  // GA sends the full page URL with its first page view. Pages whose URL
+  // carries login tokens (Google callback, email verify, password reset)
+  // must not start it; PageViewTracker calls this again on the next route,
+  // and GA starts there with a clean URL (same rule as the Meta Pixel).
+  if (onTokenPage()) {
+    return;
+  }
+
+  // Prevent duplicate injection (this is called again on every route change)
   if (document.querySelector('script[data-ga-loader="true"]')) {
     return;
   }
@@ -34,7 +43,7 @@ export function initGoogleAnalytics(): void {
   initScript.type = 'text/javascript';
   initScript.text = `
     window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);} 
+    function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', '${gaId}');
   `;
@@ -46,7 +55,9 @@ export function initGoogleAnalytics(): void {
  * Meta Pixel events (metaPixel.ts). GA only loads on production hosts, so on
  * staging/local `window.gtag` is missing and these do nothing. They never
  * throw: analytics must not break the UI. To count them as conversions, mark
- * sign_up / watch_lot / place_bid as key events in GA Admin.
+ * sign_up / watch_lot / place_bid as key events in GA Admin. To filter or
+ * break down by lot_id / logged_in / source in reports, register them as
+ * event-scoped custom dimensions there too.
  */
 function gaEvent(name: string, params: Record<string, unknown>): void {
   if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
@@ -62,9 +73,22 @@ export function gaSignUp(method: 'email' | 'google'): void {
   gaEvent('sign_up', { method });
 }
 
-/** Lot added to the watchlist. */
-export function gaWatch(lotId: string): void {
-  gaEvent('watch_lot', { lot_id: lotId });
+/**
+ * Watch tapped (to add, not remove), before anything else happens. Logged
+ * out, this is the start of watch → log in / sign up → watch saved; compare
+ * with sign_up and watch_lot (source: after_login) to see who drops off.
+ */
+export function gaWatchClick(lotId: string, loggedIn: boolean): void {
+  gaEvent('watch_click', { lot_id: lotId, logged_in: loggedIn ? 'yes' : 'no' });
+}
+
+/**
+ * Lot added to the watchlist (the server saved it). `source` is `direct` for
+ * a logged-in tap, `after_login` for a tap made while logged out that was
+ * finished once they logged in or signed up.
+ */
+export function gaWatch(lotId: string, source: 'direct' | 'after_login'): void {
+  gaEvent('watch_lot', { lot_id: lotId, source });
 }
 
 /** Bid placed; `value` is the max bid the bidder submitted. */

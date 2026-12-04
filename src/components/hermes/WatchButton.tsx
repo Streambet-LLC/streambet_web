@@ -13,7 +13,7 @@ import {
 } from '@/integrations/api/hermes';
 import { getMessage } from '@/utils/helper';
 import { pixelWatch } from '@/lib/metaPixel';
-import { gaWatch } from '@/lib/analytics';
+import { gaWatch, gaWatchClick } from '@/lib/analytics';
 
 /**
  * Watchlist: a heart on lot cards and a Watch button on the lot page.
@@ -82,7 +82,7 @@ export function useWatch(auction: PublicAuction) {
       if (next) toast.success('Added to your watchlist');
       if (next && res.watching) {
         pixelWatch(auction.id);
-        gaWatch(auction.id);
+        gaWatch(auction.id, 'direct');
       }
     },
     onError: (err, next) => {
@@ -93,6 +93,8 @@ export function useWatch(auction: PublicAuction) {
   });
 
   const toggle = () => {
+    // GA: every tap to add, logged in or not, so drop-off before login shows.
+    if (!watching && !mutation.isPending) gaWatchClick(auction.id, !!session);
     if (!session) {
       rememberPendingWatch(auction.id);
       toast.info('Log in and this lot goes straight onto your watchlist.');
@@ -121,7 +123,7 @@ export function PendingWatchHandler() {
       .then(res => {
         if (res.watching) {
           pixelWatch(id);
-          gaWatch(id);
+          gaWatch(id, 'after_login');
         }
         applyWatch(qc, id, res.watching, res.watcherCount);
         qc.invalidateQueries({ queryKey: ['hermes-auction', id] });
