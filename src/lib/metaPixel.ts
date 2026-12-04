@@ -44,7 +44,7 @@ const TOKEN_PATHS = [
   '/analytics/google/callback',
 ];
 
-function onTokenPage(): boolean {
+export function onTokenPage(): boolean {
   return TOKEN_PATHS.some(p => window.location.pathname.startsWith(p));
 }
 
