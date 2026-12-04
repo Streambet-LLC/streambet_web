@@ -296,6 +296,9 @@ function AuctionForm({
   const locked = isEdit && auction.status !== 'scheduled';
   // A live lot nobody has bid on can still move its end (the start stays put).
   const endMovable = isEdit && auction.status === 'active' && auction.bidCount === 0;
+  // A live lot's reserve can come down (or go) any time, and go up before the first bid.
+  const reserveLive = locked && auction.status === 'active';
+  const reserveCanRise = reserveLive && auction.bidCount === 0;
 
   const [init] = useState(() => initialState(auction));
   const [form, setForm] = useState<FormState>(init);
@@ -322,6 +325,9 @@ function AuctionForm({
     (form.hasReserve && form.reservePrice !== init.reservePrice) ||
     form.shipping !== init.shipping ||
     form.acceptedPayments !== init.acceptedPayments;
+  const reserveDirty =
+    form.hasReserve !== init.hasReserve ||
+    (form.hasReserve && form.reservePrice !== init.reservePrice);
 
   // Crypto-only needs the USDC escrow live (the API refuses it otherwise).
   const hermesConfig = useQuery({
@@ -414,6 +420,19 @@ function AuctionForm({
       errors.payments = {
         msg: "USDC escrow isn't live yet, so nobody could bid. Choose Fiat or Both for now.",
       };
+  } else if (reserveLive && reserveDirty && form.hasReserve) {
+    const starting = Number(auction!.startingPriceUsd);
+    const current = auction!.reservePriceUsd != null ? Number(auction!.reservePriceUsd) : null;
+    const r = usdError(form.reservePrice, { label: 'reserve price', min: 1, required: true });
+    if (r) errors.reservePrice = r;
+    else if (reserveNum! < starting)
+      errors.reservePrice = {
+        msg: `The reserve can't be below the starting bid (${fmtUsd(starting)}).`,
+      };
+    else if (!reserveCanRise && (current == null || reserveNum! > current))
+      errors.reservePrice = {
+        msg: `Someone has bid, so the reserve can only go down (now ${fmtUsd(current ?? 0)}).`,
+      };
   }
   const ev =
     usdError(form.est.amount, { label: 'est. value', min: 0, required: false }) ??
@@ -490,6 +509,12 @@ function AuctionForm({
       ...(endMoved && endDate
         ? { lengthPreset: 'custom' as const, endsAt: endDate.toISOString() }
         : {}),
+      ...(reserveLive && reserveDirty
+        ? {
+            reservePriceUsd:
+              form.hasReserve && reserveNum != null ? roundCents(reserveNum) : null,
+          }
+        : {}),
     };
   };
 
@@ -501,7 +526,17 @@ function AuctionForm({
     onSuccess: detail => {
       queryClient.setQueryData(adminKeys.detail(detail.auction.id), detail);
       void queryClient.invalidateQueries({ queryKey: adminKeys.lists });
-      if (isEdit) toast.success('Auction updated.');
+      const bidRose =
+        reserveLive &&
+        detail.auction.currentBidUsd != null &&
+        Number(detail.auction.currentBidUsd) > Number(auction!.currentBidUsd ?? 0);
+      if (bidRose)
+        toast.success(
+          `Reserve updated. The leader's max covers it, so the current bid is now ${fmtUsd(
+            detail.auction.currentBidUsd!
+          )} and the reserve is met.`
+        );
+      else if (isEdit) toast.success('Auction updated.');
       else
         toast.success(
           detail.auction.status === 'active'
@@ -710,7 +745,7 @@ function AuctionForm({
 
         {/* ── Timing ────────────────────────────────────────────────── */}
         <Section title="Timing">
-          {locked && <LockedNote endMovable={endMovable} />}
+          {locked && <LockedNote endMovable={endMovable} reserveLive={reserveLive} />}
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <p className="text-sm font-medium text-white/85">Start</p>
@@ -880,7 +915,7 @@ function AuctionForm({
 
         {/* ── Pricing ───────────────────────────────────────────────── */}
         <Section title="Pricing">
-          {locked && <LockedNote endMovable={endMovable} />}
+          {locked && <LockedNote endMovable={endMovable} reserveLive={reserveLive} />}
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <Label htmlFor={ids.startingPrice} className="text-white/85">
@@ -909,7 +944,8 @@ function AuctionForm({
                 <Checkbox
                   id={`${uid}-has-reserve`}
                   checked={form.hasReserve}
-                  disabled={locked}
+                  // Live: the reserve can always go; adding one counts as raising it.
+                  disabled={locked && !(reserveLive && (form.hasReserve || reserveCanRise))}
                   onCheckedChange={c => set({ hasReserve: c === true })}
                   className="border-white/30 data-[state=checked]:border-[#C7FA09] data-[state=checked]:bg-[#C7FA09] data-[state=checked]:text-black"
                 />
@@ -927,7 +963,7 @@ function AuctionForm({
                     value={form.reservePrice}
                     onChange={e => set({ reservePrice: e.target.value })}
                     placeholder={startingNum ? String(startingNum) : '100'}
-                    disabled={locked}
+                    disabled={locked && !reserveLive}
                     invalid={!!visibleError('reservePrice')}
                     aria-describedby={`${ids.reservePrice}-hint`}
                   />
@@ -942,7 +978,11 @@ function AuctionForm({
               </FieldError>
               <FieldHint>
                 <span id={`${ids.reservePrice}-hint`}>
-                  Bidders see the reserve amount and whether it's been met.
+                  {reserveLive
+                    ? reserveCanRise
+                      ? "Live, no bids yet: the reserve can go up or down. Bidders see the change right away."
+                      : "Live: the reserve can only go down or be removed. If the leader's max covers the new reserve, the current bid rises to it."
+                    : "Bidders see the reserve amount and whether it's been met."}
                 </span>
               </FieldHint>
             </div>
@@ -1108,20 +1148,26 @@ function Section({
   );
 }
 
-function LockedNote({ endMovable }: { endMovable: boolean }) {
+function LockedNote({ endMovable, reserveLive }: { endMovable: boolean; reserveLive: boolean }) {
+  const reserve = reserveLive
+    ? endMovable
+      ? ' The reserve can still go up or down.'
+      : ' The reserve can still be lowered or removed.'
+    : '';
   return (
     <p className="mb-3 flex items-start gap-2 rounded-md border border-amber-400/25 bg-amber-400/[0.06] px-3 py-2 text-xs text-amber-200">
       <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
       {endMovable ? (
         <span>
-          Bidding has opened, so the starting bid, reserve, shipping and start are locked. Nobody
-          has bid yet, so the end can still move. Photos, videos, name, description, category, est.
-          value and featuring can still change.
+          Bidding has opened, so the starting bid, shipping and start are locked. Nobody has bid
+          yet, so the end can still move.{reserve} Photos, videos, name, description, category,
+          est. value and featuring can still change.
         </span>
       ) : (
         <span>
-          Bidding has opened, so the starting bid, reserve, shipping, start and length are locked.
-          Photos, videos, name, description, category, est. value and featuring can still change.
+          Bidding has opened, so the starting bid, {reserveLive ? '' : 'reserve, '}shipping, start
+          and length are locked.{reserve} Photos, videos, name, description, category, est. value
+          and featuring can still change.
         </span>
       )}
     </p>
