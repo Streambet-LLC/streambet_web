@@ -53,13 +53,13 @@ export default function Waitlist() {
   return (
     // Own scroll container: global CSS locks `body { overflow-y: hidden }`
     // (fixed-viewport app shell), so the page must scroll itself.
-    <div className="relative h-[100dvh] overflow-y-auto overflow-x-hidden bg-background">
+    <div className="relative flex h-[100dvh] flex-col overflow-y-auto overflow-x-hidden bg-background">
       <div className="auth-bg-gradient" />
 
       {/* Shared top bar: this page is the "collectIQ Analytics" tab for non-admins. */}
       <SiteHeader />
 
-      <div className="relative z-10 mx-auto max-w-5xl px-5 pb-16 pt-12 sm:pt-16">
+      <div className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-5 pb-16 pt-12 sm:pt-16">
         {/* ---------------- Hero ---------------- */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -149,7 +149,7 @@ export default function Waitlist() {
         </motion.section>
       </div>
 
-      {/* Footer: legal + discreet admin login */}
+      {/* Footer: legal + discreet admin login; the content's flex-1 keeps it at the bottom. */}
       <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pb-8 text-xs text-white/40">
         <span>© collectIQ {new Date().getFullYear()}</span>
         <Link to="/about" className="hover:text-white/70">
