@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { Gauge, FileText, LineChart, Briefcase } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
 
 /** Markets we cover — colors mirror the analytics dashboard's segment palette. */
@@ -12,6 +13,34 @@ const SEGMENTS: { label: string; color: string }[] = [
   { label: 'Star Wars', color: '#14b8a6' },
   { label: 'Dragon Ball', color: '#f97316' },
   { label: 'Yu-Gi-Oh!', color: '#ec4899' },
+];
+
+/** What collectIQ Analytics does (Aaron's wording, 2026-12-09). */
+const FEATURES: {
+  icon: typeof Gauge;
+  title: string;
+  desc: string;
+}[] = [
+  {
+    icon: Gauge,
+    title: 'Market temperature',
+    desc: 'Heat, momentum, demand, & supply pressure distilled into a single 0–100 score.',
+  },
+  {
+    icon: FileText,
+    title: 'AI market brief',
+    desc: 'Full research reports on cards and markets, based on real-time data.',
+  },
+  {
+    icon: LineChart,
+    title: 'Trends over time',
+    desc: 'Momentum trajectories charted across card markets and individual assets over time.',
+  },
+  {
+    icon: Briefcase,
+    title: 'Apply to your portfolio',
+    desc: 'Load in your portfolio & watchlists to track heat & momentum signals across assets, and receive buy/sell/hold notifications.',
+  },
 ];
 
 /**
@@ -62,15 +91,43 @@ export default function Waitlist() {
           </p>
         </motion.div>
 
-        {/* ---------------- Markets ---------------- */}
+        {/* ---------------- Features + markets ---------------- */}
         <motion.section
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.15 }}
           className="mt-16"
         >
+          {/* Four cards: three across with the last one full-width below (2x2 on
+              tablets, stacked on phones). */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map((f, i) => {
+              const wide = i === FEATURES.length - 1;
+              return (
+                <div
+                  key={f.title}
+                  className={`rounded-2xl border border-white/8 bg-[rgba(22,22,22,0.6)] p-5 transition-colors hover:border-[#B4FF39]/25 ${
+                    wide ? 'lg:col-span-3 lg:flex lg:items-center lg:gap-4' : ''
+                  }`}
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/40 text-[#B4FF39]">
+                    <f.icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3
+                      className={`mt-4 text-sm font-semibold text-white ${wide ? 'lg:mt-0' : ''}`}
+                    >
+                      {f.title}
+                    </h3>
+                    <p className="mt-1.5 text-[13px] leading-relaxed text-white/55">{f.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
           {/* Segment coverage — 8 markets fold into clean rows of 4 (2 on mobile). */}
-          <div className="flex flex-col items-center">
+          <div className="mt-14 flex flex-col items-center">
             <p className="text-xs uppercase tracking-[0.2em] text-white/40">
               We cover ALL card markets, including:
             </p>
