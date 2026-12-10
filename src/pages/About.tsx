@@ -20,8 +20,8 @@ import nickPhoto from '@/assets/about/nick.jpg';
  */
 const PILLARS: Array<{ title: string; text: string }> = [
   {
-    title: 'Reserves that protect sellers',
-    text: 'Barring seller preferences otherwise, we aim to include reserves in all our auctions as a protection to sellers, while always aiming to keep them reasonable and fairly below comps.',
+    title: 'Seller reserves',
+    text: 'We aim to always include reserves in our auctions as a protection to sellers, while keeping them reasonable and fairly below comps.',
   },
   {
     title: 'Hand delivery on $25K+ lots',
