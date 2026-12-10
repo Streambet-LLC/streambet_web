@@ -98,7 +98,7 @@ export function AuctionCard({ auction }: { auction: PublicAuction }) {
     ? { label: 'Live', cls: 'bg-[#C7FA09] text-black' }
     : ended
       ? sold
-        ? { label: 'Sold', cls: 'bg-white text-black' }
+        ? { label: 'Sold', cls: 'bg-[#C7FA09] text-black' }
         : { label: 'Ended', cls: 'bg-white/20 text-white' }
       : { label: 'Upcoming', cls: 'bg-sky-400/90 text-black' };
   const bidLabel =

@@ -20,20 +20,20 @@ import nickPhoto from '@/assets/about/nick.jpg';
  */
 const PILLARS: Array<{ title: string; text: string }> = [
   {
-    title: 'Reserves that protect sellers',
-    text: 'Barring seller preferences otherwise, we aim to include reserves in all our auctions as a protection to sellers, while always aiming to keep them reasonable and fairly below comps.',
+    title: 'Seller reserves',
+    text: 'We aim to always include reserves in our auctions as a protection to sellers, while keeping them reasonable and fairly below comps.',
   },
   {
-    title: 'Hand delivery on $25K+ lots',
-    text: 'For lot sales over $25,000, we hand-deliver anywhere in the continental U.S.',
+    title: 'Hand delivery on large lots',
+    text: 'For lot sales $25,000+, we hand-deliver anywhere in the continental U.S. For lot sales $5,000+, we hand-deliver anywhere in the greater Chicago or Kansas City areas.',
   },
   {
-    title: 'Never more than 20 live auctions',
-    text: 'We never run more than 20 auctions at any given time, to ensure everything has visibility and exposure.',
+    title: 'Never more than 25 live auctions',
+    text: 'We never run more than 25 auctions at any given time, to ensure everything has visibility and exposure.',
   },
   {
-    title: 'A paid campaign for every batch',
-    text: 'All auction batches receive at least one full paid marketing campaign (i.e. at least one lot per batch gets a marketing boost, using our proprietary matching / distribution engines).',
+    title: 'Active campaigns',
+    text: 'We run at least one full paid marketing campaign per auction wave, using our proprietary matching / distribution engines.',
   },
   {
     // Aaron, 2026-11-15. "Resets the clock to 2 minutes" is what the API does
@@ -46,7 +46,7 @@ const PILLARS: Array<{ title: string; text: string }> = [
   {
     // Aaron, 2026-11-15 (title in sentence case to match the others).
     title: 'Graded, authenticated, sealed only. All sellers vetted',
-    text: 'To keep everything reliable & safe, we only allow graded cards and sealed product, along with officially authenticated memorabilia. Every seller is fully vetted by our team to keep out fake products.',
+    text: 'To keep everything reliable & safe, we only allow graded cards and sealed product, along with officially authenticated memorabilia (with certain exceptions). Every seller is fully vetted by our team to keep out fake products.',
   },
 ];
 
@@ -72,12 +72,12 @@ const CREDENTIALS: Array<{ icon: LucideIcon; text: string; detail?: string }> = 
   {
     icon: CreditCard,
     text: 'Payments Expert',
-    detail: 'ex-Helio (exit), ex-Coinflow (now Advisor), MangoPay Advisor',
+    detail: 'Ex-Helio (exit), ex-Coinflow (now Advisor), MangoPay Advisor',
   },
   {
     icon: Sparkles,
     text: 'Avid Collector',
-    detail: 'sports cards & memorabilia, TCG, books & manga',
+    detail: 'Sports cards & memorabilia, TCG, books & manga',
   },
 ];
 

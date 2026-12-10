@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Gauge, FileText, LineChart, Scale, Briefcase } from 'lucide-react';
+import { Gauge, FileText, LineChart, Briefcase } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
 
 /** Markets we cover — colors mirror the analytics dashboard's segment palette. */
@@ -15,7 +15,7 @@ const SEGMENTS: { label: string; color: string }[] = [
   { label: 'Yu-Gi-Oh!', color: '#ec4899' },
 ];
 
-/** What you can ask Cardy for — the capability set, told user-first. */
+/** What collectIQ Analytics does (Aaron's wording, 2026-12-09). */
 const FEATURES: {
   icon: typeof Gauge;
   title: string;
@@ -24,27 +24,22 @@ const FEATURES: {
   {
     icon: Gauge,
     title: 'Market temperature',
-    desc: 'Fear/greed analysis on any market or card — heat, momentum, demand, supply pressure, and more distilled into a single 0–100 score.',
+    desc: 'Heat, momentum, demand, & supply pressure distilled into a single 0–100 score.',
   },
   {
     icon: FileText,
     title: 'AI market brief',
-    desc: 'Full research reports on cards and markets, based on live, real-time web data.',
+    desc: 'Full research reports on cards and markets, based on real-time data.',
   },
   {
     icon: LineChart,
     title: 'Trends over time',
-    desc: 'Heat, momentum, and trajectories charted across card markets and individual assets.',
-  },
-  {
-    icon: Scale,
-    title: 'Buy, sell & hold signals',
-    desc: 'Ask Cardy whether to buy, sell, or hold — it analyzes and suggests timing, tuned to the latest news and happenings.',
+    desc: 'Momentum trajectories charted across card markets and individual assets over time.',
   },
   {
     icon: Briefcase,
-    title: 'Portfolio management',
-    desc: 'Ask Cardy to log cards into your watchlist, held, and sold portfolios anytime.',
+    title: 'Apply to your portfolio',
+    desc: 'Load in your portfolio & watchlists to track heat & momentum signals across assets, and receive buy/sell/hold notifications.',
   },
 ];
 
@@ -72,11 +67,16 @@ export default function Waitlist() {
           transition={{ duration: 0.5 }}
           className="mx-auto max-w-2xl text-center"
         >
-          <img
-            src="/collectiq-logo.png"
-            alt="collectIQ"
-            className="mx-auto mb-8 h-12 w-auto sm:h-14"
-          />
+          {/* "collectIQ Analytics" lockup. Chakra Petch is the logo's typeface;
+              the em sizes match its cap height and baseline to the wordmark. */}
+          <div className="mb-12 flex items-baseline justify-center gap-[0.12em] font-heading text-[clamp(1.35rem,7vw,2.375rem)] font-semibold leading-none text-white">
+            <img
+              src="/collectiq-logo.png"
+              alt="collectIQ"
+              className="h-[1.47em] w-auto translate-y-[0.436em]"
+            />
+            <span>Analytics</span>
+          </div>
 
           <span className="inline-flex items-center gap-2 rounded-full border border-[#B4FF39]/25 bg-[#B4FF39]/10 px-3 py-1 text-xs font-medium text-[#B4FF39]">
             Coming Soon
@@ -86,58 +86,36 @@ export default function Waitlist() {
             The card market, decoded.
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-white/70">
-            collectIQ turns live web data into AI-powered market intelligence for trading cards —
-            real-time pricing, trend forecasts, and{' '}
-            <span className="font-medium text-white">Cardy</span>, our AI research analyst who
-            answers any card or collector question.
+            CollectIQ is AI-powered data for the modern trading cards world - real-time demand &
+            momentum signals, market heat, and trend analysis.
           </p>
         </motion.div>
 
-        {/* ---------------- Meet Cardy ---------------- */}
+        {/* ---------------- Features + markets ---------------- */}
         <motion.section
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.15 }}
-          className="mt-24"
+          className="mt-16"
         >
-          <div className="mx-auto max-w-2xl text-center">
-            {/* Cardy mark */}
-            <img src="/cardy-icon.png" alt="Cardy" className="mx-auto h-14 w-14" />
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#B4FF39]">
-              Cardy AI Chat
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold text-white sm:text-3xl">
-              Use Cardy for all your card intelligence needs
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-white/60">
-              Ask Cardy anything about card markets — Cardy goes far beyond specific price checking.
-              Here are some things you can do:
-            </p>
-          </div>
-
-          {/* Bento: 6-col grid — top row = three 2-wide cards, bottom row =
-              two 3-wide cards, so every row fills (no orphan with 5 cards). */}
-          <div className="mx-auto mt-12 grid max-w-5xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+          {/* Four cards: three across with the last one full-width below (2x2 on
+              tablets, stacked on phones). */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f, i) => {
-              const wide = i >= 3; // bottom-row cards span wider
-              const lgSpan = wide ? 'lg:col-span-3' : 'lg:col-span-2';
-              // On 2-col screens the 5th card goes full-width to avoid an orphan.
-              const smSpan = i === 4 ? 'sm:col-span-2' : '';
+              const wide = i === FEATURES.length - 1;
               return (
                 <div
                   key={f.title}
-                  className={`group rounded-2xl border border-white/8 bg-[rgba(22,22,22,0.6)] p-5 transition-colors hover:border-[#B4FF39]/25 ${lgSpan} ${smSpan} ${
-                    wide ? 'lg:flex lg:items-center lg:gap-4' : ''
+                  className={`rounded-2xl border border-white/8 bg-[rgba(22,22,22,0.6)] p-5 transition-colors hover:border-[#B4FF39]/25 ${
+                    wide ? 'lg:col-span-3 lg:flex lg:items-center lg:gap-4' : ''
                   }`}
                 >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/40 text-[#B4FF39]">
                     <f.icon className="h-5 w-5" />
                   </div>
-                  <div className={wide ? '' : 'contents'}>
+                  <div>
                     <h3
-                      className={`text-sm font-semibold text-white ${
-                        wide ? 'mt-4 lg:mt-0' : 'mt-4'
-                      }`}
+                      className={`mt-4 text-sm font-semibold text-white ${wide ? 'lg:mt-0' : ''}`}
                     >
                       {f.title}
                     </h3>
