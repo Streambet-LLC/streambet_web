@@ -72,12 +72,12 @@ const CREDENTIALS: Array<{ icon: LucideIcon; text: string; detail?: string }> = 
   {
     icon: CreditCard,
     text: 'Payments Expert',
-    detail: 'ex-Helio (exit), ex-Coinflow (now Advisor), MangoPay Advisor',
+    detail: 'Ex-Helio (exit), ex-Coinflow (now Advisor), MangoPay Advisor',
   },
   {
     icon: Sparkles,
     text: 'Avid Collector',
-    detail: 'sports cards & memorabilia, TCG, books & manga',
+    detail: 'Sports cards & memorabilia, TCG, books & manga',
   },
 ];
 
