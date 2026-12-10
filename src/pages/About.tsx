@@ -24,8 +24,8 @@ const PILLARS: Array<{ title: string; text: string }> = [
     text: 'We aim to always include reserves in our auctions as a protection to sellers, while keeping them reasonable and fairly below comps.',
   },
   {
-    title: 'Hand delivery on $25K+ lots',
-    text: 'For lot sales over $25,000, we hand-deliver anywhere in the continental U.S.',
+    title: 'Hand delivery on large lots',
+    text: 'For lot sales $25,000+, we hand-deliver anywhere in the continental U.S. For lot sales $5,000+, we hand-deliver anywhere in the greater Chicago or Kansas City areas.',
   },
   {
     title: 'Never more than 20 live auctions',
