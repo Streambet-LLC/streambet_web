@@ -32,8 +32,8 @@ const PILLARS: Array<{ title: string; text: string }> = [
     text: 'We never run more than 25 auctions at any given time, to ensure everything has visibility and exposure.',
   },
   {
-    title: 'A paid campaign for every batch',
-    text: 'All auction batches receive at least one full paid marketing campaign (i.e. at least one lot per batch gets a marketing boost, using our proprietary matching / distribution engines).',
+    title: 'Active campaigns',
+    text: 'We run at least one full paid marketing campaign per auction wave, using our proprietary matching / distribution engines.',
   },
   {
     // Aaron, 2026-11-15. "Resets the clock to 2 minutes" is what the API does
