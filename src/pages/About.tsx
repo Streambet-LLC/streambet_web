@@ -28,8 +28,8 @@ const PILLARS: Array<{ title: string; text: string }> = [
     text: 'For lot sales $25,000+, we hand-deliver anywhere in the continental U.S. For lot sales $5,000+, we hand-deliver anywhere in the greater Chicago or Kansas City areas.',
   },
   {
-    title: 'Never more than 20 live auctions',
-    text: 'We never run more than 20 auctions at any given time, to ensure everything has visibility and exposure.',
+    title: 'Never more than 25 live auctions',
+    text: 'We never run more than 25 auctions at any given time, to ensure everything has visibility and exposure.',
   },
   {
     title: 'A paid campaign for every batch',
