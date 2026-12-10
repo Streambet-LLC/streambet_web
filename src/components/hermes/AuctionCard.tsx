@@ -101,15 +101,8 @@ export function AuctionCard({ auction }: { auction: PublicAuction }) {
         ? { label: 'Sold', cls: 'bg-white text-black' }
         : { label: 'Ended', cls: 'bg-white/20 text-white' }
       : { label: 'Upcoming', cls: 'bg-sky-400/90 text-black' };
-  const priceLabel = sold
-    ? 'Sold for'
-    : ended
-      ? auction.currentBidUsd != null
-        ? 'High bid'
-        : 'Starting bid'
-      : auction.currentBidUsd != null
-        ? 'Current bid'
-        : 'Starting bid';
+  const bidLabel =
+    auction.currentBidUsd == null ? 'Starting bid' : ended ? 'High bid' : 'Current bid';
   const price = sold
     ? (auction.result?.winningBidUsd ?? auction.currentBidUsd)
     : (auction.currentBidUsd ?? auction.startingPriceUsd);
@@ -179,7 +172,15 @@ export function AuctionCard({ auction }: { auction: PublicAuction }) {
           </h3>
           <div className="mt-auto flex items-end justify-between gap-2 pt-1">
             <div>
-              <p className="text-[11px] text-white/45">{priceLabel}</p>
+              <p className="text-[11px] text-white/45">
+                {sold ? (
+                  <>
+                    <span className="text-[#C7FA09]">Sold</span> for
+                  </>
+                ) : (
+                  bidLabel
+                )}
+              </p>
               <p className="text-lg font-extrabold text-white">{fmtUsd(price)}</p>
             </div>
             <div className="text-right text-xs">
