@@ -7,6 +7,11 @@ declare global {
   }
 }
 
+const GA_ID = 'G-R75M7T2JSN';
+
+/** Logged-in account id (see gaSetUser). */
+let currentUserId: string | null = null;
+
 export function initGoogleAnalytics(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return;
@@ -29,33 +34,49 @@ export function initGoogleAnalytics(): void {
     return;
   }
 
-  const gaId = 'G-R75M7T2JSN';
-
   // Load the gtag library
   const loaderScript = document.createElement('script');
   loaderScript.async = true;
-  loaderScript.src = `https://www.googletagmanager.com/gtag/js?id=${gaId}`;
+  loaderScript.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
   loaderScript.setAttribute('data-ga-loader', 'true');
   document.head.appendChild(loaderScript);
 
-  // Initialize gtag
+  // Initialize gtag. If the session already resolved (GA waited on a token
+  // page), the first page view carries the user id too.
+  const configExtra = currentUserId ? `, { user_id: ${JSON.stringify(currentUserId)} }` : '';
   const initScript = document.createElement('script');
   initScript.type = 'text/javascript';
   initScript.text = `
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', '${gaId}');
+    gtag('config', '${GA_ID}'${configExtra});
   `;
   document.head.appendChild(initScript);
 }
 
+/**
+ * Who is logged in, for GA's User-ID reports (logged-in users, cross-device).
+ * The account UUID only, never an email or name. Called by AuthContext next
+ * to Mixpanel's identify; `null` on logout. Remembered so a GA start that
+ * happens after the session loaded still picks it up.
+ */
+export function gaSetUser(userId: string | null): void {
+  currentUserId = userId;
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
+  try {
+    window.gtag('set', { user_id: userId });
+  } catch {
+    /* no-op */
+  }
+}
+
 /*
- * GA4 funnel events: signup → watch → bid, sent from the same places as the
- * Meta Pixel events (metaPixel.ts). GA only loads on production hosts, so on
+ * GA4 funnel events: signup / login → watch → bid, mostly sent from the same
+ * places as the Meta Pixel events (metaPixel.ts). GA only loads on production hosts, so on
  * staging/local `window.gtag` is missing and these do nothing. They never
  * throw: analytics must not break the UI. To count them as conversions, mark
- * sign_up / watch_lot / place_bid as key events in GA Admin. To filter or
+ * sign_up / login / watch_lot / place_bid as key events in GA Admin. To filter or
  * break down by lot_id / logged_in / source in reports, register them as
  * event-scoped custom dimensions there too.
  */
@@ -71,6 +92,14 @@ function gaEvent(name: string, params: Record<string, unknown>): void {
 /** Account created. GA4's recommended `sign_up` event. */
 export function gaSignUp(method: 'email' | 'google'): void {
   gaEvent('sign_up', { method });
+}
+
+/**
+ * Logged in to an existing account. GA4's recommended `login` event. A Google
+ * sign-in that creates the account sends `sign_up` instead, not both.
+ */
+export function gaLogin(method: 'email' | 'google'): void {
+  gaEvent('login', { method });
 }
 
 /**
