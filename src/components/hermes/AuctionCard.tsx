@@ -175,7 +175,7 @@ export function AuctionCard({ auction }: { auction: PublicAuction }) {
               <p className="text-[11px] text-white/45">
                 {sold ? (
                   <>
-                    <span className="text-[#C7FA09]">Sold</span> for
+                    <span className="font-bold text-[#C7FA09]">Sold</span> for
                   </>
                 ) : (
                   bidLabel
