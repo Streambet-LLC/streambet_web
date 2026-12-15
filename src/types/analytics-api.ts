@@ -550,6 +550,73 @@ export interface ApiHeatDriver {
 }
 
 // ---------------------------------------------------------------------------
+// Market Brief — today's takeaway + one card per market
+// ---------------------------------------------------------------------------
+
+/** A set / character / card moving inside a market. */
+export interface ApiBriefChild {
+  segment: string;
+  label: string;
+  scope: string;
+  heat: number | null;
+  heatChange: number | null;
+  /** Spike Radar flagged it (several signals firing at once). */
+  flagged: boolean;
+  /** Plain-English signals, e.g. "cheap copies bought". */
+  reasons: string[];
+}
+
+export interface ApiBriefFlag {
+  level: 'warn' | 'info';
+  text: string;
+}
+
+export interface ApiBriefMarket {
+  key: string;
+  label: string;
+  heat: number | null;
+  /** Index points since ~a day earlier. */
+  heatChange: number | null;
+  capturedAt: string;
+  readings: number;
+  trend: {
+    direction: 'rising' | 'cooling' | 'flat' | null;
+    projectedHeat: number | null;
+    confidence: string | null;
+  };
+  drivers: ApiHeatDriver[];
+  stats: {
+    totalActive: number | null;
+    askChangePct: number | null;
+    supplyChangePct: number | null;
+    sellThroughPct: number | null;
+    medianAskUsd: number | null;
+    buzzMentions: number | null;
+  };
+  hotInside: ApiBriefChild[];
+  flags: ApiBriefFlag[];
+  takeaway: string;
+}
+
+export interface ApiMarketBrief {
+  briefDate: string;
+  asOf: string | null;
+  generatedAt: string;
+  /** Who wrote the sentences. */
+  source: 'claude' | 'rules';
+  /** Why Claude didn't, when source is 'rules'. */
+  aiNote: string | null;
+  headline: string;
+  bullets: { text: string; market: string | null }[];
+  overall: { heat: number | null; heatChange: number | null } | null;
+  markets: ApiBriefMarket[];
+  notable: { market: string; text: string }[];
+  dataNotes: string[];
+  ignoredDrivers: string[];
+  emailedAt?: string | null;
+}
+
+// ---------------------------------------------------------------------------
 // Spike Radar
 // ---------------------------------------------------------------------------
 
