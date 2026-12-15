@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { HelpCircle } from 'lucide-react';
+import { ChevronDown, HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { MarketBriefPanel } from './MarketBriefPanel';
 import { MarketHeatPanel } from './MarketHeatPanel';
 import { SpikeRadarPanel } from './SpikeRadarPanel';
 import { MarketForecastPanel } from './MarketForecastPanel';
@@ -8,12 +10,29 @@ import { MarketTaxonomyPanel } from './MarketTaxonomyPanel';
 import { SectionHeader, SectionBanner } from './SectionHeader';
 import { GuidedTour, type TourStep } from './MarketHeatTour';
 
-const TOUR_KEY = 'mh_tour_seen_v1';
+// v2: the brief (Today + Markets) moved to the top; show the tour again once.
+const TOUR_KEY = 'mh_tour_seen_v2';
+const DETAIL_KEY = 'mh_detail_open';
 
 const TOUR_STEPS: TourStep[] = [
   {
     title: 'Welcome to Market Heat',
     body: "This page reads the live card market from eBay's active listings and turns it into early signals, before the sold comps catch up. Here's a quick 60-second tour.",
+  },
+  {
+    selector: '[data-tour="mh-today"]',
+    title: "Today's takeaway",
+    body: 'Start here: the biggest moves across every market in a few lines, rebuilt after each morning snapshot. Click a line to jump to that market. The same brief is emailed to the admins when something notable moves.',
+  },
+  {
+    selector: '[data-tour="mh-markets"]',
+    title: 'One card per market',
+    body: "Each market's heat (0-100), its change since yesterday, where it's heading, and what's moving inside it. Click a card for the sub-scores behind the number, data checks, and the trend.",
+  },
+  {
+    selector: '[data-tour="mh-detail"]',
+    title: 'Full detail',
+    body: 'Everything else lives under Full detail: Spike Radar, the full heat list, the forecast and the market map. The next steps walk through it.',
   },
   {
     selector: '[data-tour="mh-radar"]',
@@ -57,13 +76,32 @@ const TOUR_STEPS: TourStep[] = [
 ];
 
 /**
- * Market Heat — the main page, in three top-level areas: LIVE DATA (real-time
- * heat), FORWARD PREDICTIONS (the forecast), and MARKET MAP (the taxonomy).
- * The older AI-researched dashboard now lives in the "Additional Data" tab.
+ * Market Heat. Top to bottom (Nick, 2026-12-14: "overall market takeaway →
+ * category-level intelligence → deeper analysis"):
+ * - TODAY + MARKETS: the Market Brief (plain-English takeaways, one card per
+ *   market with its sub-scores on click).
+ * - FULL DETAIL (collapsed by default): Spike Radar, Live Heat, the 7-day
+ *   forecast and the market map.
+ * The older AI-researched dashboard lives in the "Additional Data" tab.
  * Ships with a skippable guided tour (auto-shown once, relaunchable).
  */
 export const AnalyticsMarket = () => {
   const [tourOpen, setTourOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(() => {
+    try {
+      return localStorage.getItem(DETAIL_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleDetail = (open: boolean) => {
+    setDetailOpen(open);
+    try {
+      localStorage.setItem(DETAIL_KEY, open ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  };
 
   // Auto-show the tour on first visit only.
   useEffect(() => {
@@ -73,6 +111,10 @@ export const AnalyticsMarket = () => {
       /* private mode / blocked storage — just don't auto-show */
     }
   }, []);
+  // The tour's later steps point into Full detail, so it has to be open.
+  useEffect(() => {
+    if (tourOpen) setDetailOpen(true);
+  }, [tourOpen]);
 
   const closeTour = () => {
     setTourOpen(false);
@@ -85,67 +127,94 @@ export const AnalyticsMarket = () => {
 
   return (
     <div className="space-y-8">
-      {/* 0 — EARLY WARNING */}
-      <section data-tour="mh-radar" className="space-y-4">
-        <SectionBanner
-          label="Early Warning"
-          tip="Spikes caught in their first hours: anything moving unusually for itself, where the market may rotate next, and specific cards lighting up inside what we track."
-          action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setTourOpen(true)}
-              className="h-7 gap-1.5 border-white/10 bg-black/40 text-xs text-white/80 hover:bg-white/5 hover:text-white"
-            >
-              <HelpCircle className="h-3.5 w-3.5" /> Tour
-            </Button>
-          }
-        />
-        <SectionHeader
-          title="Spike Radar"
-          subtitle="The cards, players and markets moving unusually right now, judged against their own normal. Flagged items are watched hourly."
-        />
-        <SpikeRadarPanel />
-      </section>
+      <div className="flex justify-end">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setTourOpen(true)}
+          className="h-7 gap-1.5 border-white/10 bg-black/40 text-xs text-white/80 hover:bg-white/5 hover:text-white"
+        >
+          <HelpCircle className="h-3.5 w-3.5" /> Tour
+        </Button>
+      </div>
 
-      {/* 1 — LIVE DATA */}
-      <section className="space-y-4">
-        <SectionBanner
-          label="Live Data"
-          tip="What the market is doing right now, pulled daily from eBay's active listings. These are early signals that tend to move before the sold comps do."
-        />
-        <SectionHeader
-          title="Live Heat"
-          subtitle="A heat score per market, plus the drivers behind it. Click any row to dig into its trend, or switch scope to go from markets down to players and cards."
-        />
-        <MarketHeatPanel />
-      </section>
+      <MarketBriefPanel />
 
-      {/* 2 — FORWARD PREDICTIONS */}
-      <section data-tour="mh-forecast" className="space-y-4">
-        <SectionBanner
-          label="Forward Predictions"
-          tip="Where each market looks headed next, projected from its recent trend. This is where heat turns into a forward view."
-        />
-        <SectionHeader
-          title="7-Day Forecast"
-          subtitle="Where each market's heat looks headed over the next week, based on its recent trend."
-        />
-        <MarketForecastPanel />
-      </section>
+      <div data-tour="mh-detail">
+        <button
+          type="button"
+          onClick={() => toggleDetail(!detailOpen)}
+          aria-expanded={detailOpen}
+          className="flex w-full items-center gap-2 rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-left hover:border-white/25"
+        >
+          <span className="text-sm font-semibold text-white">Full detail</span>
+          <span className="text-xs text-muted-foreground">
+            Spike Radar, every tracked set, character and card, the forecast and the market map
+          </span>
+          <ChevronDown
+            className={cn(
+              'ml-auto h-4 w-4 text-white/60 transition-transform',
+              detailOpen && 'rotate-180'
+            )}
+          />
+        </button>
+      </div>
 
-      {/* 3 — MARKET MAP */}
-      <section data-tour="mh-taxonomy" className="space-y-4">
-        <SectionBanner
-          label="Market Map"
-          tip="The hierarchy everything is organized by: markets, sub-categories, sets, players, and cards. It's what lets you drill from a whole market down to a single card."
-        />
-        <SectionHeader
-          title="Market Taxonomy"
-          subtitle="The hierarchy every metric slices by. Add or curate markets, sets, players, and cards here."
-        />
-        <MarketTaxonomyPanel />
-      </section>
+      {detailOpen && (
+        <>
+          {/* 0 — EARLY WARNING */}
+          <section data-tour="mh-radar" className="space-y-4">
+            <SectionBanner
+              label="Early Warning"
+              tip="Spikes caught in their first hours: anything moving unusually for itself, where the market may rotate next, and specific cards lighting up inside what we track."
+            />
+            <SectionHeader
+              title="Spike Radar"
+              subtitle="The cards, players and markets moving unusually right now, judged against their own normal. Flagged items are watched hourly."
+            />
+            <SpikeRadarPanel />
+          </section>
+
+          {/* 1 — LIVE DATA */}
+          <section className="space-y-4">
+            <SectionBanner
+              label="Live Data"
+              tip="What the market is doing right now, pulled daily from eBay's active listings. These are early signals that tend to move before the sold comps do."
+            />
+            <SectionHeader
+              title="Live Heat"
+              subtitle="A heat score per market, plus the drivers behind it. Click any row to dig into its trend, or switch scope to go from markets down to players and cards."
+            />
+            <MarketHeatPanel />
+          </section>
+
+          {/* 2 — FORWARD PREDICTIONS */}
+          <section data-tour="mh-forecast" className="space-y-4">
+            <SectionBanner
+              label="Forward Predictions"
+              tip="Where each market looks headed next, projected from its recent trend. This is where heat turns into a forward view."
+            />
+            <SectionHeader
+              title="7-Day Forecast"
+              subtitle="Where each market's heat looks headed over the next week, based on its recent trend."
+            />
+            <MarketForecastPanel />
+          </section>
+
+          {/* 3 — MARKET MAP */}
+          <section data-tour="mh-taxonomy" className="space-y-4">
+            <SectionBanner
+              label="Market Map"
+              tip="The hierarchy everything is organized by: markets, sub-categories, sets, players, and cards. It's what lets you drill from a whole market down to a single card."
+            />
+            <SectionHeader
+              title="Market Taxonomy"
+              subtitle="The hierarchy every metric slices by. Add or curate markets, sets, players, and cards here."
+            />
+            <MarketTaxonomyPanel />
+          </section>
+        </>
+      )}
 
       <GuidedTour steps={TOUR_STEPS} open={tourOpen} onClose={closeTour} />
     </div>

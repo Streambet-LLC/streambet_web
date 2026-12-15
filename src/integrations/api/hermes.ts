@@ -93,6 +93,8 @@ export interface PublicAuction {
     isBidder: boolean;
     isWinner: boolean;
     myMaxUsd: number | null;
+    /** Leader chose "pay the reserve". Absent on older API builds. */
+    paysReserve?: boolean;
     fundingMethod: FundingMethod | null;
     escrowUsd: number | null;
     /** On the signed-in user's watchlist. Absent on older API builds. */
@@ -414,7 +416,13 @@ export const hermesAPI = {
     data<{ url: string }>(apiClient.post('/auctions/payment-setup', { method, returnUrl })),
   placeBid: (
     id: string,
-    body: { proxyMaxUsd: number; fundingMethod: FundingMethod; stripePaymentMethodId?: string }
+    body: {
+      proxyMaxUsd: number;
+      fundingMethod: FundingMethod;
+      stripePaymentMethodId?: string;
+      /** Lift the bid to the reserve now when this max covers it. */
+      meetReserve?: boolean;
+    }
   ) =>
     data<{ leading: boolean; currentBidUsd: number; myMaxUsd: number; endsAt: string }>(
       apiClient.post(`/auctions/${id}/bids`, body)

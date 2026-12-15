@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { api } from '@/integrations/api/client';
 import { track, MixpanelEvent } from '@/lib/mixpanel';
+import { gaLogin, gaSetUser } from '@/lib/analytics';
 import { motion } from 'framer-motion';
 import { z } from 'zod';
 import { getMessage } from '@/utils/helper';
@@ -40,7 +41,11 @@ export default function Login() {
     },
     onSuccess: async (response) => {
       track(MixpanelEvent.LOGGED_IN, { method: 'password' });
-      await refetchSession();
+      const { data: fresh } = await refetchSession();
+      // Set GA's user before the event (AuthContext would, but only after
+      // the next render), so the login counts for this account.
+      if (fresh?.user?.id) gaSetUser(fresh.user.id);
+      gaLogin('email');
       if (redirectParam) {
         navigate(redirectParam);
       }

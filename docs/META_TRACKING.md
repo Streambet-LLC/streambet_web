@@ -28,7 +28,7 @@ To turn it off again, delete the parameter and redeploy.
 |---|---|---|---|
 | PageView | standard | first load (base code) + every SPA route change | `lib/metaPixel.ts`, `PageViewTracker` |
 | ViewContent | standard | lot page load, once per lot: `content_ids [lotId]`, `content_name`, `content_type: product`, `currency: USD` | `pages/hermes/AuctionDetail.tsx` |
-| CompleteRegistration | standard | email sign-up accepted (account created; verification comes after), or a Google sign-in that created the account | `pages/hermes/SignUp.tsx`, `PendingSignupHandler` |
+| CompleteRegistration | standard | email sign-up accepted (account created; verification comes after), or a Google sign-in that created the account | `pages/hermes/SignUp.tsx`, `PendingAuthHandler` |
 | Watch | custom | lot added to the watchlist (heart / Watch button, or the pending watch after login) | `components/hermes/WatchButton.tsx` |
 | Bid | custom | bid accepted: `value` = the bidder's max, `currency: USD` | `components/hermes/BidPanel.tsx` |
 
@@ -49,7 +49,7 @@ reloads.
   `lib/attribution.ts`.
 - Email sign-up: sent as `attribution` in `POST /auth/register`.
 - Google sign-up: the API adds `new=1` to the callback redirect when it
-  created the account. After the reload, `PendingSignupHandler` posts it to
+  created the account. After the reload, `PendingAuthHandler` posts it to
   `POST /auth/signup-attribution`, which saves it only on an account under a
   day old with none yet.
 - Stored on `users.signup_attribution` (jsonb, migration

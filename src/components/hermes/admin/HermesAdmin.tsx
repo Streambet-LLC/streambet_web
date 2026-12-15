@@ -74,7 +74,11 @@ export function HermesAdmin({
     [onSelectAuction]
   );
 
-  const [form, setForm] = useState<{ open: boolean; auction: AdminAuction | null }>({
+  const [form, setForm] = useState<{
+    open: boolean;
+    auction: AdminAuction | null;
+    relistFrom?: AdminAuction | null;
+  }>({
     open: false,
     auction: null,
   });
@@ -213,6 +217,7 @@ export function HermesAdmin({
         auctionId={openId}
         onClose={() => select(null)}
         onEdit={a => setForm({ open: true, auction: a })}
+        onRelist={a => setForm({ open: true, auction: null, relistFrom: a })}
       />
 
       {bucket !== 'settled' && (
@@ -222,6 +227,7 @@ export function HermesAdmin({
       <AuctionFormDialog
         open={form.open}
         auction={form.auction}
+        relistFrom={form.relistFrom}
         onOpenChange={o => setForm(f => ({ ...f, open: o }))}
         onSaved={(detail, created) => {
           setForm(f => ({ ...f, open: false }));

@@ -907,6 +907,7 @@ import type {
   ApiSpikeRadar,
   ApiMarketHeatMover,
   ApiMarketForecast,
+  ApiMarketBrief,
   ApiMarketEngagementPoint,
   ApiTaxonomyNode,
   ApiTaxonomyTags,
@@ -3732,6 +3733,26 @@ export const marketHeatAPI = {
       },
     });
     return r.data.data as ApiMarketForecast[];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Market Brief — today's takeaway + one card per market (admin)
+// ---------------------------------------------------------------------------
+
+export const marketBriefAPI = {
+  /** Today's brief; `refresh` rebuilds it now. */
+  get: async (refresh?: boolean): Promise<ApiMarketBrief> => {
+    const r = await apiClient.get(`/admin/analytics/market/brief`, {
+      params: refresh ? { refresh: 1 } : undefined,
+    });
+    return r.data.data as ApiMarketBrief;
+  },
+
+  /** Email today's brief to the signed-in admin. */
+  emailMe: async (): Promise<{ sentTo: string }> => {
+    const r = await apiClient.post(`/admin/analytics/market/brief/email-me`);
+    return r.data.data as { sentTo: string };
   },
 };
 

@@ -220,6 +220,24 @@ function initialState(a: AdminAuction | null): FormState {
   };
 }
 
+/**
+ * A relist is a brand-new lot carrying over the old one's photos, videos,
+ * copy, pricing and settings. Only the timing starts fresh: it goes live now
+ * for the old lot's length (or 7 days when that was a custom end).
+ */
+function relistState(from: AdminAuction): FormState {
+  const start = defaultScheduleStart();
+  const preset: LengthPreset =
+    from.lengthPreset && from.lengthPreset !== 'custom' ? from.lengthPreset : '7';
+  return {
+    ...initialState(from),
+    startMode: 'now',
+    startLocal: toLocalInput(start),
+    lengthPreset: preset,
+    endLocal: toLocalInput(new Date(start.getTime() + Number(preset) * DAY_MS)),
+  };
+}
+
 function usdError(
   raw: string,
   { label, min, required }: { label: string; min: number; required: boolean }
@@ -241,12 +259,15 @@ export function AuctionFormDialog({
   open,
   onOpenChange,
   auction,
+  relistFrom = null,
   onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** The auction to edit, or null to create one. */
   auction: AdminAuction | null;
+  /** When creating: an ended lot to copy everything but the timing from. */
+  relistFrom?: AdminAuction | null;
   onSaved: (detail: AdminAuctionDetail, created: boolean) => void;
 }) {
   // The form registers a guard so an accidental close doesn't drop uploads.
@@ -262,8 +283,9 @@ export function AuctionFormDialog({
       <DialogContent className="flex max-h-[94dvh] w-[calc(100%-1rem)] max-w-3xl flex-col gap-0 overflow-hidden border-white/10 bg-[rgba(18,18,18,1)] p-0 text-white sm:w-[calc(100%-2rem)]">
         {/* Radix unmounts this after the close animation, so every open starts fresh. */}
         <AuctionForm
-          key={auction?.id ?? 'new'}
+          key={auction?.id ?? (relistFrom ? `relist-${relistFrom.id}` : 'new')}
           auction={auction}
+          relistFrom={auction ? null : relistFrom}
           canCloseRef={canClose}
           onCancel={() => {
             if (canClose.current()) onOpenChange(false);
@@ -277,11 +299,13 @@ export function AuctionFormDialog({
 
 function AuctionForm({
   auction,
+  relistFrom,
   canCloseRef,
   onCancel,
   onSaved,
 }: {
   auction: AdminAuction | null;
+  relistFrom: AdminAuction | null;
   canCloseRef: MutableRefObject<() => boolean>;
   onCancel: () => void;
   onSaved: (detail: AdminAuctionDetail, created: boolean) => void;
@@ -300,7 +324,10 @@ function AuctionForm({
   const reserveLive = locked && auction.status === 'active';
   const reserveCanRise = reserveLive && auction.bidCount === 0;
 
-  const [init] = useState(() => initialState(auction));
+  const [init] = useState(() => (relistFrom ? relistState(relistFrom) : initialState(auction)));
+  // An unsold lot usually comes off the public Ended list once it's relisted.
+  const canHideOld = relistFrom?.status === 'unsold';
+  const [hideOld, setHideOld] = useState(true);
   const [form, setForm] = useState<FormState>(init);
   const [submitted, setSubmitted] = useState(false);
   const [photosBusy, setPhotosBusy] = useState(false);
@@ -415,7 +442,8 @@ function AuctionForm({
       form.acceptedPayments === 'crypto' &&
       hermesConfig.isSuccess &&
       !cryptoLive &&
-      form.acceptedPayments !== init.acceptedPayments
+      // A relisted crypto-only lot is new, so it needs the escrow too.
+      (!isEdit || form.acceptedPayments !== init.acceptedPayments)
     )
       errors.payments = {
         msg: "USDC escrow isn't live yet, so nobody could bid. Choose Fiat or Both for now.",
@@ -519,10 +547,22 @@ function AuctionForm({
   };
 
   const save = useMutation({
-    mutationFn: (body: Partial<AuctionInput>) =>
-      isEdit
-        ? hermesAdminAPI.update(auction!.id, body)
-        : hermesAdminAPI.create(body as AuctionInput),
+    mutationFn: async (body: Partial<AuctionInput>) => {
+      if (isEdit) return hermesAdminAPI.update(auction!.id, body);
+      const detail = await hermesAdminAPI.create(body as AuctionInput);
+      if (relistFrom && canHideOld && hideOld) {
+        // Cancelling an unsold lot emails nobody; it just leaves public lists.
+        try {
+          const old = await hermesAdminAPI.cancel(relistFrom.id);
+          queryClient.setQueryData(adminKeys.detail(old.auction.id), old);
+        } catch (err) {
+          toast.error(
+            errorMessage(err, "Relisted, but the old lot couldn't be hidden. Cancel it by hand.")
+          );
+        }
+      }
+      return detail;
+    },
     onSuccess: detail => {
       queryClient.setQueryData(adminKeys.detail(detail.auction.id), detail);
       void queryClient.invalidateQueries({ queryKey: adminKeys.lists });
@@ -540,8 +580,8 @@ function AuctionForm({
       else
         toast.success(
           detail.auction.status === 'active'
-            ? 'Auction created — it’s live now.'
-            : `Auction scheduled for ${fmtDateTime(detail.auction.startsAt)}.`
+            ? `${relistFrom ? 'Relisted' : 'Auction created'} — it’s live now.`
+            : `${relistFrom ? 'Relist' : 'Auction'} scheduled for ${fmtDateTime(detail.auction.startsAt)}.`
         );
       canCloseRef.current = () => true;
       onSaved(detail, !isEdit);
@@ -598,12 +638,14 @@ function AuctionForm({
       <DialogHeader className="border-b border-white/10 px-4 py-4 pr-12 text-left sm:px-6">
         <DialogTitle className="flex items-center gap-2 text-white">
           <img src="/hermes/hermes-mark-32.png" alt="" className="h-6 w-6" />
-          {isEdit ? 'Edit auction' : 'New auction'}
+          {isEdit ? 'Edit auction' : relistFrom ? 'Relist auction' : 'New auction'}
         </DialogTitle>
         <DialogDescription className="text-xs">
           {isEdit
             ? auction!.title
-            : `Listed on Hermes Auctions. The winner pays the hammer price plus shipping and a buyer fee by tender (${feeTiers}).`}
+            : relistFrom
+              ? `A new lot copied from “${relistFrom.title}”. Check the price and timing, then publish. Fees are today's (${feeTiers}).`
+              : `Listed on Hermes Auctions. The winner pays the hammer price plus shipping and a buyer fee by tender (${feeTiers}).`}
         </DialogDescription>
       </DialogHeader>
 
@@ -1086,6 +1128,26 @@ function AuctionForm({
             </p>
           </div>
         </div>
+
+        {canHideOld && (
+          <div className="flex items-start gap-3 rounded-lg border border-white/10 bg-black/25 p-3">
+            <Checkbox
+              id={`${uid}-hide-old`}
+              checked={hideOld}
+              onCheckedChange={c => setHideOld(c === true)}
+              className="mt-0.5 border-white/30 data-[state=checked]:border-[#C7FA09] data-[state=checked]:bg-[#C7FA09] data-[state=checked]:text-black"
+            />
+            <div>
+              <Label htmlFor={`${uid}-hide-old`} className="cursor-pointer text-white">
+                Hide the unsold lot
+              </Label>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Takes the old lot off the public Ended list so buyers don&apos;t see it next to the
+                relist. It stays here under Settled as cancelled, with its bids. Nobody is emailed.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col-reverse gap-2 border-t border-white/10 bg-[rgba(18,18,18,1)] px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-6">
@@ -1111,8 +1173,12 @@ function AuctionForm({
           {isEdit
             ? 'Save changes'
             : form.startMode === 'now'
-              ? 'Create & go live'
-              : 'Schedule auction'}
+              ? relistFrom
+                ? 'Relist & go live'
+                : 'Create & go live'
+              : relistFrom
+                ? 'Schedule relist'
+                : 'Schedule auction'}
         </Button>
       </div>
     </form>

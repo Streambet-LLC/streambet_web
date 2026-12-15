@@ -10,7 +10,9 @@
  */
 
 const STORAGE_KEY = 'ciq_attribution';
-const PENDING_SIGNUP_KEY = 'ciq_pending_signup';
+// Same key as before `login` existed: an older value (a timestamp) still
+// reads as a signup.
+const PENDING_GOOGLE_AUTH_KEY = 'ciq_pending_signup';
 
 const PARAM_KEYS = [
   'utm_source',
@@ -63,27 +65,30 @@ export function getAttribution(): Attribution | null {
   }
 }
 
+export type PendingGoogleAuth = 'signup' | 'login';
+
 /**
- * A Google sign-in just created the account. GoogleCallback reloads the page
- * right away, so the signup event and the attribution save happen after the
- * reload (PendingSignupHandler), once the pixel and session are up.
+ * A Google sign-in just finished: `signup` if it created the account, else
+ * `login`. GoogleCallback reloads the page right away, so the events (and,
+ * for a signup, the attribution save) happen after the reload
+ * (PendingAuthHandler), once the pixel, GA and session are up.
  */
-export function markPendingSignup(): void {
+export function markPendingGoogleAuth(kind: PendingGoogleAuth): void {
   try {
-    sessionStorage.setItem(PENDING_SIGNUP_KEY, String(Date.now()));
+    sessionStorage.setItem(PENDING_GOOGLE_AUTH_KEY, kind);
   } catch {
     /* no-op */
   }
 }
 
-/** True once per pending Google signup (clears the mark). */
-export function takePendingSignup(): boolean {
+/** The pending Google sign-in, once (clears the mark); null if none. */
+export function takePendingGoogleAuth(): PendingGoogleAuth | null {
   try {
-    const v = sessionStorage.getItem(PENDING_SIGNUP_KEY);
-    if (!v) return false;
-    sessionStorage.removeItem(PENDING_SIGNUP_KEY);
-    return true;
+    const v = sessionStorage.getItem(PENDING_GOOGLE_AUTH_KEY);
+    if (!v) return null;
+    sessionStorage.removeItem(PENDING_GOOGLE_AUTH_KEY);
+    return v === 'login' ? 'login' : 'signup';
   } catch {
-    return false;
+    return null;
   }
 }

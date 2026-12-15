@@ -10,6 +10,7 @@ import {
   Loader2,
   Pencil,
   RefreshCw,
+  Repeat,
   Square,
   Star,
   Truck,
@@ -69,10 +70,12 @@ export function AdminAuctionDetailDialog({
   auctionId,
   onClose,
   onEdit,
+  onRelist,
 }: {
   auctionId: string | null;
   onClose: () => void;
   onEdit: (auction: AdminAuction) => void;
+  onRelist: (auction: AdminAuction) => void;
 }) {
   // Keep rendering the last auction while the dialog animates closed.
   const lastId = useRef(auctionId);
@@ -82,13 +85,21 @@ export function AdminAuctionDetailDialog({
   return (
     <Dialog open={!!auctionId} onOpenChange={o => !o && onClose()}>
       <DialogContent className="flex max-h-[94dvh] w-[calc(100%-1rem)] max-w-4xl flex-col gap-0 overflow-hidden border-white/10 bg-[rgba(18,18,18,1)] p-0 text-white sm:w-[calc(100%-2rem)]">
-        {id && <DetailBody id={id} onEdit={onEdit} />}
+        {id && <DetailBody id={id} onEdit={onEdit} onRelist={onRelist} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function DetailBody({ id, onEdit }: { id: string; onEdit: (a: AdminAuction) => void }) {
+function DetailBody({
+  id,
+  onEdit,
+  onRelist,
+}: {
+  id: string;
+  onEdit: (a: AdminAuction) => void;
+  onRelist: (a: AdminAuction) => void;
+}) {
   const queryClient = useQueryClient();
   const q = useQuery({
     queryKey: adminKeys.detail(id),
@@ -197,6 +208,9 @@ function DetailBody({ id, onEdit }: { id: string; onEdit: (a: AdminAuction) => v
   const leaderName = leaderBid ? (leaderBid.username ?? leaderBid.email) : null;
   const canClose = auction.status === 'active' || auction.status === 'scheduled';
   const canCancel = auction.status !== 'cancelled';
+  // Lots that ended without a sale: no bids met the reserve, the winner
+  // never paid, or an admin cancelled it.
+  const canRelist = ['unsold', 'failed', 'cancelled'].includes(auction.status);
   const settledish = ['ended', 'paid', 'failed', 'unsold'].includes(auction.status);
   const leaderLabel = auction.winnerUserId
     ? 'Winner'
@@ -249,11 +263,23 @@ function DetailBody({ id, onEdit }: { id: string; onEdit: (a: AdminAuction) => v
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          {auction.status !== 'cancelled' && (
+          {canRelist && (
             <Button
               type="button"
               size="sm"
               className={cn(LIME_BUTTON_CLASS, 'h-8')}
+              onClick={() => onRelist(auction)}
+              title="Start a new lot with the same photos, copy and pricing"
+            >
+              <Repeat /> Relist
+            </Button>
+          )}
+          {auction.status !== 'cancelled' && (
+            <Button
+              type="button"
+              size="sm"
+              variant={canRelist ? 'outline' : 'default'}
+              className={cn(canRelist ? GHOST_BUTTON_CLASS : LIME_BUTTON_CLASS, 'h-8')}
               onClick={() => onEdit(auction)}
             >
               <Pencil /> Edit

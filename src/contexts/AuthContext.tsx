@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/integrations/api/client';
 import { identifyUser, resetMixpanel } from '@/lib/mixpanel';
+import { gaSetUser } from '@/lib/analytics';
 
 interface Session {
   id: string;
@@ -57,13 +58,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     },
   });
 
-  // Keep Mixpanel identity in lock-step with the session: identify when a
-  // user is present (also re-runs on hard refresh once the session resolves),
-  // and reset when they log out so the next visitor starts anonymous.
+  // Keep Mixpanel and GA identity in lock-step with the session: identify
+  // when a user is present (also re-runs on hard refresh once the session
+  // resolves), and reset when they log out so the next visitor starts
+  // anonymous.
   const lastIdentifiedId = useRef<string | null>(null);
   useEffect(() => {
     const userId = session?.user?.id ?? null;
     if (userId && userId !== lastIdentifiedId.current) {
+      gaSetUser(userId);
       identifyUser({
         id: userId,
         email: session?.user?.email,
@@ -74,6 +77,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       lastIdentifiedId.current = userId;
     } else if (!userId && lastIdentifiedId.current) {
       resetMixpanel();
+      gaSetUser(null);
       lastIdentifiedId.current = null;
     }
   }, [

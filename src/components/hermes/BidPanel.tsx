@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, CreditCard, Gavel, Loader2, MapPin, Plus, Trophy } from 'lucide-react';
+import { Building2, CreditCard, Gavel, Info, Loader2, MapPin, Plus, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { InfoHint } from '@/components/ui/info-hint';
 import { Input } from '@/components/ui/input';
 import {
   Dialog,
@@ -92,6 +94,8 @@ export function BidPanel({ auction, config }: { auction: PublicAuction; config: 
   const [pmId, setPmId] = useState<string | undefined>();
   const [amount, setAmount] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // "Pay the reserve" is on by default once the max reaches the reserve.
+  const [payReserve, setPayReserve] = useState(true);
 
   const savedOfKind: SavedPaymentMethod[] = useMemo(
     () => (methods.data ?? []).filter(m => m.kind === method),
@@ -130,12 +134,25 @@ export function BidPanel({ auction, config }: { auction: PublicAuction; config: 
     viewer?.isLeader && viewer.myMaxUsd
       ? round2(viewer.myMaxUsd + auction.minIncrementUsd)
       : auction.minNextBidUsd;
+  // "Pay the reserve": only while the bid is still under the reserve.
+  const reserve = auction.hasReserve ? (auction.reservePriceUsd ?? null) : null;
+  const reserveOpen = reserve != null && !auction.reserveMet;
+  const myMax = viewer?.myMaxUsd ?? 0;
+  // A leader whose max already covers the reserve can pay it without raising,
+  // so their form starts at their current max with the box ticked.
+  const leaderCanPayReserve = !!viewer?.isLeader && reserveOpen && myMax >= reserve!;
+  const defaultAmount = leaderCanPayReserve ? myMax : minBid;
   useEffect(() => {
-    setAmount(String(minBid));
-  }, [minBid]);
+    setAmount(String(defaultAmount));
+  }, [defaultAmount]);
+  const floor = payReserve && leaderCanPayReserve ? myMax : minBid;
 
   const maxBid = Number(amount);
-  const validAmount = Number.isFinite(maxBid) && maxBid >= minBid;
+  const validAmount = Number.isFinite(maxBid) && maxBid >= floor;
+  // The box is live (and ticked unless they untick it) once the max reaches the reserve.
+  const reachesReserve = reserveOpen && Number.isFinite(maxBid) && maxBid >= reserve!;
+  const meetReserve = payReserve && reachesReserve && validAmount;
+  const onlyPayingReserve = meetReserve && !!viewer?.isLeader && maxBid === myMax;
   const shipping = auction.shippingUsd;
   // The buyer fee depends on the tender (card / ACH / USDC) and is all-in:
   // processing comes out of it, nothing is added on top.
@@ -161,6 +178,7 @@ export function BidPanel({ auction, config }: { auction: PublicAuction; config: 
         proxyMaxUsd: round2(maxBid),
         fundingMethod: method,
         ...(method !== 'usdc' && pmId ? { stripePaymentMethodId: pmId } : {}),
+        ...(meetReserve ? { meetReserve: true } : {}),
       }),
     onSuccess: r => {
       // Meta Pixel "Bid" + GA place_bid: the max the bidder just committed to.
@@ -168,6 +186,7 @@ export function BidPanel({ auction, config }: { auction: PublicAuction; config: 
       pixelBid(auction.id, committed);
       gaBid(auction.id, committed);
       setConfirmOpen(false);
+      setPayReserve(true);
       if (r.leading) toast.success(`You're the high bidder at ${fmtUsd(r.currentBidUsd)}`);
       else
         toast.warning(
@@ -279,6 +298,19 @@ export function BidPanel({ auction, config }: { auction: PublicAuction; config: 
         <div className="rounded-xl border border-[#C7FA09]/40 bg-[#C7FA09]/10 px-3 py-2 text-sm">
           <span className="font-bold text-[#C7FA09]">You're the high bidder.</span> Your max is{' '}
           {fmtUsd(viewer.myMaxUsd)} — we'll bid for you up to that.
+          {viewer.paysReserve && (
+            <span className="text-white/75">
+              {' '}
+              You're paying the reserve, so you win if nobody outbids you.
+            </span>
+          )}
+        </div>
+      )}
+      {leaderCanPayReserve && !viewer?.paysReserve && (
+        <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
+          Your max covers the {fmtUsd(reserve)} reserve, but the bid is still under it. If nobody
+          else bids, it won't sell. Use <span className="font-bold">Pay the reserve</span> below to
+          lock it in.
         </div>
       )}
       {viewer?.isBidder && !viewer.isLeader && (
@@ -519,6 +551,63 @@ export function BidPanel({ auction, config }: { auction: PublicAuction; config: 
         </p>
       </div>
 
+      {reserveOpen && (
+        <div className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/30 p-3">
+          <Checkbox
+            id="pay-reserve"
+            checked={payReserve && reachesReserve}
+            disabled={!reachesReserve}
+            onCheckedChange={c => {
+              const on = c === true;
+              setPayReserve(on);
+              // A leader whose max already covers it doesn't need to raise to
+              // pay it; unticking means a normal raise, so bump to the minimum.
+              if (leaderCanPayReserve) {
+                if (on && maxBid === minBid) setAmount(String(myMax));
+                if (!on && maxBid < minBid) setAmount(String(minBid));
+              }
+            }}
+            className="mt-0.5 border-white/30 disabled:opacity-40 data-[state=checked]:border-[#C7FA09] data-[state=checked]:bg-[#C7FA09] data-[state=checked]:text-black"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="pay-reserve" className="cursor-pointer text-sm font-semibold">
+                Pay the reserve ({fmtUsd(reserve)})
+              </label>
+              <InfoHint
+                aria-label="What paying the reserve means"
+                className="text-white/45 hover:text-white/80"
+                contentClassName="max-w-[290px]"
+                content={
+                  <div className="space-y-1.5">
+                    <p>
+                      The reserve is the lowest price the seller will take. Your bid normally only
+                      goes up when someone bids against you, so if nobody else bids up to{' '}
+                      {fmtUsd(reserve)}, the lot won&apos;t sell, even if your max is higher.
+                    </p>
+                    <p>
+                      With this ticked, your bid goes straight to {fmtUsd(reserve)}, which meets the
+                      reserve. If nobody outbids you, you win at {fmtUsd(reserve)}. It&apos;s ticked
+                      for you once your max reaches the reserve; untick it to keep your bid low and
+                      take the risk.
+                    </p>
+                  </div>
+                }
+              >
+                <Info className="h-3.5 w-3.5" />
+              </InfoHint>
+            </div>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-white/45">
+              {!reachesReserve
+                ? `Set your max to ${fmtUsd(reserve)} or more to use this.`
+                : payReserve
+                  ? `Your bid goes to ${fmtUsd(reserve)} now so you win if nobody outbids you.`
+                  : `Unticked: your bid only rises if someone bids against you. If nobody bids up to ${fmtUsd(reserve)}, it won't sell.`}
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-1 rounded-xl bg-black/30 p-3 text-xs">
         <div className="flex justify-between text-white/60">
           <span>Max bid</span>
@@ -550,9 +639,11 @@ export function BidPanel({ auction, config }: { auction: PublicAuction; config: 
       >
         {upcoming
           ? 'Bidding opens soon'
-          : viewer?.isLeader
-            ? `Raise max to ${fmtUsd(validAmount ? maxBid : minBid)}`
-            : `Bid up to ${fmtUsd(validAmount ? maxBid : minBid)}`}
+          : onlyPayingReserve
+            ? `Pay the reserve (${fmtUsd(reserve)})`
+            : viewer?.isLeader
+              ? `Raise max to ${fmtUsd(validAmount ? maxBid : minBid)}`
+              : `Bid up to ${fmtUsd(validAmount ? maxBid : minBid)}`}
       </Button>
 
       <button
@@ -576,6 +667,12 @@ export function BidPanel({ auction, config }: { auction: PublicAuction; config: 
                 : `, charged to your ${method === 'ach' ? 'bank account' : 'card'} when the auction ends.`}
             </DialogDescription>
           </DialogHeader>
+          {meetReserve && (
+            <p className="rounded-xl border border-[#C7FA09]/40 bg-[#C7FA09]/10 px-3 py-2 text-sm">
+              <span className="font-bold text-[#C7FA09]">You're paying the reserve.</span> Your bid
+              goes to at least {fmtUsd(reserve)} right away. If nobody outbids you, you win.
+            </p>
+          )}
           <p className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
             <span className="font-bold">All bids are final.</span> Once placed, a bid can't be
             withdrawn or lowered.
